@@ -11,6 +11,88 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+
+  <!-- Ajustes responsive: mantienen el diseño original y adaptan el sobre al viewport. -->
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-width: 0;
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .scene {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 16px 12px calc(88px + env(safe-area-inset-bottom));
+    }
+
+    #stage {
+      position: relative;
+      flex: 0 0 auto;
+      margin: auto;
+      transform-origin: center center;
+    }
+
+    #replay,
+    .replay {
+      position: fixed !important;
+      left: 50%;
+      right: auto;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      z-index: 1000;
+      max-width: calc(100vw - 32px);
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    #confetti {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    @media (max-width: 600px) {
+      .scene {
+        padding: 12px 8px calc(82px + env(safe-area-inset-bottom));
+      }
+    }
+
+    @media (max-height: 520px) and (orientation: landscape) {
+      .scene {
+        padding-top: 8px;
+        padding-bottom: calc(64px + env(safe-area-inset-bottom));
+      }
+
+      #replay,
+      .replay {
+        bottom: calc(8px + env(safe-area-inset-bottom));
+      }
+    }
+  </style>
+
 </head>
 <body>
 
@@ -133,5 +215,46 @@
   <button class="replay" id="replay" type="button">Ver otra vez ✨</button>
 
   <script src="script.js"></script>
+  <script>
+    // Reduce el escenario completo sin deformarlo para que el sobre siempre entre
+    // en la pantalla. Se recalcula al girar el móvil o cambiar el tamaño de ventana.
+    (() => {
+      const stage = document.getElementById('stage');
+      const replay = document.getElementById('replay');
+      if (!stage) return;
+
+      let resizeTimer;
+
+      function fitEnvelope() {
+        // Restablecer la escala permite medir el tamaño original definido en CSS.
+        stage.style.zoom = '1';
+
+        const stageWidth = stage.offsetWidth;
+        const stageHeight = stage.offsetHeight;
+        if (!stageWidth || !stageHeight) return;
+
+        const isMobile = window.matchMedia('(max-width: 600px)').matches;
+        const horizontalMargin = isMobile ? 20 : 48;
+        const verticalMargin = isMobile ? 112 : 100;
+        const availableWidth = Math.max(180, window.innerWidth - horizontalMargin);
+        const availableHeight = Math.max(160, window.innerHeight - verticalMargin - (replay?.offsetHeight || 0));
+
+        // Nunca amplía el diseño; solo lo reduce cuando hace falta.
+        const scale = Math.min(1, availableWidth / stageWidth, availableHeight / stageHeight);
+        stage.style.zoom = String(Math.max(0.35, scale));
+      }
+
+      function scheduleFit() {
+        window.cancelAnimationFrame(resizeTimer);
+        resizeTimer = window.requestAnimationFrame(fitEnvelope);
+      }
+
+      window.addEventListener('load', scheduleFit, { once: true });
+      window.addEventListener('resize', scheduleFit, { passive: true });
+      window.addEventListener('orientationchange', scheduleFit, { passive: true });
+      scheduleFit();
+    })();
+  </script>
+
 </body>
 </html>
